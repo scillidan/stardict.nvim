@@ -9,7 +9,7 @@ local format = require("stardict.format")
 local M = {}
 
 ---@class StardictUserOpts
----@field dict_dirs? string[] Directories scanned recursively for StarDict dictionaries
+---@field dict_dirs? string[] Directories scanned recursively; defaults to $STARDICT_DATA_DIR or the common StarDict locations
 ---@field include_dictionaries? string[] Only enable these booknames
 ---@field exclude_dictionaries? string[] Disable these booknames
 ---@field dictionary_order? string[] Fixed display order for dictionaries (by bookname)
@@ -779,6 +779,37 @@ function M.lookup(word)
 	end
 end
 
+--- Directories to scan when `dict_dirs` is unset or empty.
+--- Precedence: `dict_dirs` > `$STARDICT_DATA_DIR` (path-separated list) >
+--- existing platform defaults.
+--- @return string[]
+local function resolve_dict_dirs()
+	if M.opts.dict_dirs and #M.opts.dict_dirs > 0 then
+		return M.opts.dict_dirs
+	end
+
+	local env = vim.env.STARDICT_DATA_DIR
+	if env and env ~= "" then
+		local sep = vim.fn.has("win32") == 1 and ";" or ":"
+		local dirs = {}
+		for _, dir in ipairs(vim.split(env, sep, { trimempty = true })) do
+			dir = vim.trim(dir)
+			if dir ~= "" then
+				dirs[#dirs + 1] = dir
+			end
+		end
+		return dirs
+	end
+
+	local dirs = {}
+	for _, dir in ipairs({ "~/.stardict/dic", "/usr/share/stardict/dic" }) do
+		if vim.fn.isdirectory(vim.fn.expand(dir)) == 1 then
+			dirs[#dirs + 1] = dir
+		end
+	end
+	return dirs
+end
+
 --- Setup stardict.nvim.
 --- @param config? StardictUserOpts
 function M.setup(config)
@@ -786,7 +817,12 @@ function M.setup(config)
 		M.opts = vim.tbl_deep_extend("force", M.opts, config)
 	end
 
-	local dirs = M.opts.dict_dirs or {}
+	local dirs = resolve_dict_dirs()
+	if #dirs == 0 then
+		warn("No dictionary directories: set `dict_dirs` or $STARDICT_DATA_DIR, or place dictionaries under ~/.stardict/dic")
+		return
+	end
+
 	_dicts = dict.discover(dirs, {
 		include = M.opts.include_dictionaries,
 		exclude = M.opts.exclude_dictionaries,

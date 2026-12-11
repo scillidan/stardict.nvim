@@ -27,10 +27,10 @@ Using [lazy.nvim](https://github.com/folke/lazy.nvim):
   config = function()
     require("stardict").setup({
     	-- Default options
-    	-- Multiple paths supported. Set it for your platform/install method:
-      --   Linux: ~/.stardict/dic, /usr/share/stardict/dic
-      --   Windows: custom path with your dictionaries
-      dict_dirs = {}, -- Required
+    	-- Empty = auto: $STARDICT_DATA_DIR, else ~/.stardict/dic and
+    	-- /usr/share/stardict/dic (whichever exist).
+      -- Set explicitly for a custom location on any platform.
+      dict_dirs = {},
       include_dictionaries = {}, -- e.g. "CC-CEDICT", "WordNet"
       exclude_dictionaries = {}, -- e.g. "GCIDE"
       dictionary_order = {}, -- e.g. "WordNet", "CC-CEDICT"
@@ -42,6 +42,16 @@ Using [lazy.nvim](https://github.com/folke/lazy.nvim):
   end,
 }
 ```
+
+## Dictionary locations
+
+When `dict_dirs` is empty, directories are resolved in this order:
+
+1. `$STARDICT_DATA_DIR` — a path-separated list (`;` on Windows, `:` elsewhere).
+2. `~/.stardict/dic`, then `/usr/share/stardict/dic` — only the ones that exist.
+
+To use a different location, pass `dict_dirs` in `setup()` or set `STARDICT_DATA_DIR`.
+`dict_dirs` wins over the environment variable; both accept multiple directories.
 
 ## Usage
 
@@ -76,7 +86,7 @@ Press `<leader>sd` on a word to open the float.
 
 | Option | Type | Description |
 | :- | :- | :- |
-| `dict_dirs` | `string[]` | Scanned recursively; `~` is expanded. |
+| `dict_dirs` | `string[]` | Scanned recursively; `~` and `$VAR` are expanded. Empty means auto: `$STARDICT_DATA_DIR`, else `~/.stardict/dic` and `/usr/share/stardict/dic` (existing ones only). |
 | `include_dictionaries` | `string[]?` | Only these booknames. |
 | `exclude_dictionaries` | `string[]?` | Exclude these booknames. |
 | `dictionary_order` | `string[]?` | Fixed display order; unlisted keep discovery order. |
